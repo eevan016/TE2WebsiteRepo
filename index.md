@@ -7,5 +7,3 @@
 [Tests](./test)
 
 [Javadoc](./javadoc)
-
-[JaCoCo](./jacoco)
