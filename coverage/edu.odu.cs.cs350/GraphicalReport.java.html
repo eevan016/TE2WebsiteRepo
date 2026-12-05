@@ -1,0 +1,466 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>GraphicalReport.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">project</a> &gt; <a href="index.source.html" class="el_package">edu.odu.cs.cs350</a> &gt; <span class="el_source">GraphicalReport.java</span></div><h1>GraphicalReport.java</h1><pre class="source lang-java linenums">package edu.odu.cs.cs350;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.xssf.usermodel.*;
+import org.apache.poi.ss.util.*;
+import org.apache.poi.xddf.usermodel.chart.*;
+import org.apache.poi.xddf.usermodel.*;
+import java.util.List;
+import java.util.Map;
+import java.util.LinkedHashMap;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDate;
+
+/**
+ * This class will generate the graphical report of the enrollment report.
+ */
+public class GraphicalReport {
+    /**
+     * The workbook to write into.
+     */
+    private Workbook workbook;
+    /**
+     * The enrollment report to generate a report of.
+     */
+    private EnrollmentReport report;
+    /**
+     * List of courses from the historical semesters.
+     */
+    private Map&lt;String, List&lt;Course&gt;&gt; fullHistoricalSemester;
+    /**
+     * List of courses from the present semester.
+     */
+    private Map&lt;String, List&lt;Course&gt;&gt; fullPresentSemester;
+    /**
+     * What season it is.
+     */
+    private String season;
+    /**
+     * What the past year was.
+     */
+    private int pastYear;
+    /**
+     * What the present year is.
+     */
+    private int presentYear;
+
+    /**
+     * Default constructor.
+     */
+<span class="fc" id="L53">    GraphicalReport() {</span>
+<span class="fc" id="L54">        this.workbook = null;</span>
+<span class="fc" id="L55">        this.report = null;</span>
+<span class="fc" id="L56">        this.fullHistoricalSemester = null;</span>
+<span class="fc" id="L57">        this.fullPresentSemester = null;</span>
+<span class="fc" id="L58">        this.season = &quot;&quot;;</span>
+<span class="fc" id="L59">        this.pastYear = 0;</span>
+<span class="fc" id="L60">        this.presentYear = 0;</span>
+<span class="fc" id="L61">    }</span>
+
+    /**
+     * The normal constructor to use.
+     * @param report The enrollment report
+     * @throws IOException Thrown if there is a problem with reading from the files
+     */
+    GraphicalReport(EnrollmentReport report) throws IOException {
+<span class="fc" id="L69">        this();</span>
+<span class="fc" id="L70">        this.report = report;</span>
+<span class="fc" id="L71">        this.fullHistoricalSemester = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L72">        this.fullPresentSemester = new LinkedHashMap&lt;&gt;();</span>
+
+<span class="fc" id="L74">        int pastSemesterCode = EnrollmentReport.getSemesterCode(report.getMatchingHistoricalSemester());</span>
+<span class="fc" id="L75">        this.pastYear = EnrollmentReport.getSemesterYear(pastSemesterCode);</span>
+
+<span class="fc" id="L77">        int presentSemesterCode = EnrollmentReport.getSemesterCode(report.getPresentSemester());</span>
+<span class="fc" id="L78">        this.presentYear = EnrollmentReport.getSemesterYear(presentSemesterCode);</span>
+
+<span class="fc" id="L80">        this.season = EnrollmentReport.getSemesterSeason(presentSemesterCode);</span>
+
+<span class="fc" id="L82">        generateFullSemesters();</span>
+<span class="fc" id="L83">    }</span>
+
+    /**
+     * Creates the workbook that will have the graphical report.
+     * @throws IOException Thrown if unable to create it
+     */
+    void createWorkbook() throws IOException {
+<span class="fc" id="L90">        workbook = new XSSFWorkbook();</span>
+
+<span class="fc bfc" id="L92" title="All 2 branches covered.">        for (Course course : report.getPresentLatestDayCourses()) {</span>
+<span class="fc" id="L93">            writeCourseSheet(course);</span>
+<span class="fc" id="L94">        }</span>
+
+        // This will save Excel workout to the output directory
+
+<span class="fc" id="L98">        try (FileOutputStream fileOut = new FileOutputStream(report.getOutputDirectory() + &quot;/GraphicalReport.xlsx&quot;)) {</span>
+<span class="fc" id="L99">            workbook.write(fileOut);</span>
+<span class="nc" id="L100">        } catch (IOException e) {</span>
+<span class="nc" id="L101">            e.printStackTrace();</span>
+<span class="fc" id="L102">        }</span>
+
+<span class="fc" id="L104">        workbook.close();</span>
+<span class="fc" id="L105">    }</span>
+
+    /**
+     * Writes a specific course to its own sheet.
+     * @param course The course
+     * @throws IOException Thrown if it is unable to
+     */
+    void writeCourseSheet(Course course) throws IOException {
+<span class="fc" id="L113">        Sheet sheet = workbook.createSheet(course.getCourseName());</span>
+
+<span class="fc" id="L115">        writeHeaders(sheet);</span>
+
+<span class="fc" id="L117">        int i = 1;</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        for (Map.Entry&lt;String, List&lt;Course&gt;&gt; snapshot : fullHistoricalSemester.entrySet()) {</span>
+<span class="fc" id="L119">            Course foundCourse = EnrollmentReport.getCourseFromCourses(snapshot.getValue(), course);</span>
+
+<span class="fc" id="L121">            double roundedElapsed = Math.round(EnrollmentReport.getDecimalElapsed(</span>
+<span class="fc" id="L122">                LocalDate.parse(snapshot.getKey()), </span>
+<span class="fc" id="L123">                report.getHistoricalPreregisterDate(), report.getHistoricalDeadlineDate()) * 100.0) / 100.0;</span>
+
+            // Using integer instead of string for excel
+
+<span class="fc" id="L127">            Integer enrolledValue = null;</span>
+
+<span class="fc bfc" id="L129" title="All 2 branches covered.">            if (foundCourse != null) </span>
+<span class="fc" id="L130">                enrolledValue = foundCourse.getTotalEnrolledInCourse();</span>
+
+<span class="fc" id="L132">            sheet.createRow(i)</span>
+<span class="fc" id="L133">                .createCell(0)</span>
+<span class="fc" id="L134">                .setCellValue(roundedElapsed); </span>
+
+            // Excel will store it as a number if enrollment exists.  The cell will remain blank if enrollment is missing.
+<span class="fc bfc" id="L137" title="All 2 branches covered.">            if (enrolledValue != null) {</span>
+<span class="fc" id="L138">            sheet.getRow(i)</span>
+<span class="fc" id="L139">                .createCell(1)</span>
+<span class="fc" id="L140">                .setCellValue(enrolledValue); </span>
+            }
+
+<span class="fc" id="L143">            i++;</span>
+<span class="fc" id="L144">        }</span>
+
+        // Creating variables that will store the data point for final current semester so that it can be connected to the project enrollment point
+<span class="fc" id="L147">        double lastCurrentElapsed = 0.0;</span>
+<span class="fc" id="L148">        int lastCurrentEnrollment = 0;</span>
+
+<span class="fc" id="L150">        int j = 1;</span>
+<span class="fc bfc" id="L151" title="All 2 branches covered.">        for (Map.Entry&lt;String, List&lt;Course&gt;&gt; snapshot : fullPresentSemester.entrySet()) {</span>
+<span class="fc" id="L152">            Course foundCourse = EnrollmentReport.getCourseFromCourses(snapshot.getValue(), course);</span>
+
+<span class="fc" id="L154">            double roundedElapsed = Math.round(EnrollmentReport.getDecimalElapsed(</span>
+<span class="fc" id="L155">                LocalDate.parse(snapshot.getKey()), </span>
+<span class="fc" id="L156">                report.getPreregisterDate(), report.getDeadlineDate()) * 100.0) / 100.0;</span>
+
+            // Changed from string to integer for excel purposes
+<span class="fc" id="L159">            Integer enrolledValue = null;</span>
+
+<span class="fc bfc" id="L161" title="All 2 branches covered.">            if (foundCourse != null) </span>
+<span class="fc" id="L162">                enrolledValue = foundCourse.getTotalEnrolledInCourse();</span>
+
+<span class="fc" id="L164">            sheet.getRow(j)</span>
+<span class="fc" id="L165">                .createCell(2)</span>
+<span class="fc" id="L166">                .setCellValue(roundedElapsed); </span>
+
+            // Both historical and current enrollment will have numerical values
+<span class="fc bfc" id="L169" title="All 2 branches covered.">            if (enrolledValue != null) {</span>
+<span class="fc" id="L170">            sheet.getRow(j)</span>
+<span class="fc" id="L171">                .createCell(3)</span>
+<span class="fc" id="L172">                .setCellValue(enrolledValue); </span>
+
+            // This will save the most recent data point for current semester and will be used as the starting point for the gray line projection
+<span class="fc" id="L175">                lastCurrentElapsed = roundedElapsed;</span>
+<span class="fc" id="L176">                lastCurrentEnrollment = enrolledValue;</span>
+
+            }
+<span class="fc" id="L179">            j++;</span>
+<span class="fc" id="L180">        }</span>
+
+        // This will calculate the projected enrollment at the add deadline
+<span class="fc" id="L183">        int projectedEnrollment = report.projectCourseEnrollmentByDeadline(course);</span>
+
+<span class="fc" id="L185">        sheet.getRow(1)</span>
+<span class="fc" id="L186">            .createCell(4)</span>
+<span class="fc" id="L187">            .setCellValue(1); </span>
+<span class="fc" id="L188">        sheet.getRow(1)</span>
+<span class="fc" id="L189">            .createCell(5)</span>
+<span class="fc" id="L190">            .setCellValue(projectedEnrollment);</span>
+
+            // This will generate the chart that will be used for the current course worksheet
+<span class="fc" id="L193">            generateChart((XSSFSheet) sheet, lastCurrentElapsed, lastCurrentEnrollment, projectedEnrollment);</span>
+<span class="fc" id="L194">    }</span>
+
+    /**
+     * Generates the full semesters.
+     */
+    void generateFullSemesters() {
+<span class="fc" id="L200">        readSemester(report.getMatchingHistoricalSemester(), fullHistoricalSemester,</span>
+<span class="fc" id="L201">                        report.getHistoricalPreregisterDate(), report.getHistoricalDeadlineDate());</span>
+
+<span class="fc" id="L203">        readSemester(report.getPresentSemester(), fullPresentSemester,</span>
+<span class="fc" id="L204">                        report.getPreregisterDate(), report.getCutOffDate());</span>
+<span class="fc" id="L205">    }</span>
+
+    /**
+     * Reads a specific semester.
+     * @param semesterPath The file path to the semester
+     * @param stored Courses stored
+     * @param startRead Where to start the read from
+     * @param stopRead Where to stop the read from
+     */
+    static void readSemester(String semesterPath, Map&lt;String, List&lt;Course&gt;&gt; stored, String startRead, String stopRead) {
+<span class="fc" id="L215">        Path semester = Path.of(semesterPath);</span>
+<span class="fc" id="L216">        LocalDate startDateInclusive = LocalDate.parse(startRead).minusDays(1); // Subtracting 1 day to make the start date inclusive</span>
+<span class="fc" id="L217">        LocalDate stopDateInclusive = LocalDate.parse(stopRead).plusDays(1); // Adding 1 day to make the stop date inclusive</span>
+
+        try {
+<span class="fc" id="L220">            Files.walk(semester).forEach(path -&gt; {</span>
+                try {
+<span class="fc bfc" id="L222" title="All 2 branches covered.">                    if (Files.isRegularFile(path)) {</span>
+<span class="fc" id="L223">                        String date = EnrollmentReport.getSnapshotDate(path.toString());</span>
+
+<span class="fc bfc" id="L225" title="All 2 branches covered.">                        if (LocalDate.parse(date).isAfter(startDateInclusive) &amp;&amp; </span>
+<span class="fc bfc" id="L226" title="All 2 branches covered.">                            LocalDate.parse(date).isBefore(stopDateInclusive)) </span>
+                        {
+<span class="fc" id="L228">                            List&lt;Course&gt; courses = EnrollmentReport.extractCoursesFromSnapshot(path.toString());</span>
+<span class="fc" id="L229">                            stored.put(date, courses);</span>
+                        }
+                    }
+<span class="fc" id="L232">                } catch (Exception e) {</span>
+<span class="fc" id="L233">                }</span>
+<span class="fc" id="L234">            });</span>
+<span class="nc" id="L235">        } catch (Exception e) {;</span>
+<span class="fc" id="L236">        }</span>
+<span class="fc" id="L237">    }</span>
+
+    /**
+     * Writes the headers to the sheet passed in.
+     * @param sheet The sheet to write the headers on
+     */
+    void writeHeaders(Sheet sheet) {
+        // all titles taken from req doc screenshot
+
+<span class="fc" id="L246">        sheet.createRow(0)</span>
+<span class="fc" id="L247">            .createCell(0)</span>
+<span class="fc" id="L248">            .setCellValue(&quot;d historical&quot;); </span>
+
+<span class="fc" id="L250">        sheet.getRow(0)</span>
+<span class="fc" id="L251">            .createCell(1)</span>
+<span class="fc" id="L252">            .setCellValue(season + &quot; &quot; + pastYear); </span>
+
+<span class="fc" id="L254">        sheet.getRow(0)</span>
+<span class="fc" id="L255">            .createCell(2)</span>
+<span class="fc" id="L256">            .setCellValue(&quot;d current&quot;); </span>
+
+<span class="fc" id="L258">        sheet.getRow(0)</span>
+<span class="fc" id="L259">            .createCell(3)</span>
+<span class="fc" id="L260">            .setCellValue(season + &quot; &quot; + presentYear); </span>
+
+<span class="fc" id="L262">        sheet.getRow(0)</span>
+<span class="fc" id="L263">            .createCell(4)</span>
+<span class="fc" id="L264">            .setCellValue(&quot;d projected&quot;); </span>
+
+<span class="fc" id="L266">        sheet.getRow(0)</span>
+<span class="fc" id="L267">            .createCell(5)</span>
+<span class="fc" id="L268">            .setCellValue(&quot;Projected&quot;); </span>
+<span class="fc" id="L269">    }</span>
+
+    // This method will receive the final current and projected enrollment so the chart can draw a line connecting the two points
+
+    /**
+     * It receives the final current and projected enrollment numbers
+     * so that the chart can draw a line connecting them.
+     * @param sheet The sheet to work on
+     * @param lastCurrentElapsed The last current elapsed time
+     * @param lastCurrentEnrollment The last current enrollment
+     * @param projectedEnrollment The projected enrollment
+     */
+    void generateChart(XSSFSheet sheet, double lastCurrentElapsed, int lastCurrentEnrollment, int projectedEnrollment) {
+<span class="fc" id="L282">        XSSFDrawing drawing = sheet.createDrawingPatriarch();</span>
+<span class="fc" id="L283">        XSSFClientAnchor anchor = drawing.createAnchor(0, 0, 0, 0, 6, 5, 16, 20);</span>
+
+        // This will create the chart by using the drawing area and anchoring position
+<span class="fc" id="L286">        XSSFChart chart = drawing.createChart(anchor);</span>
+
+        // This will create the chart legend and place it in the top right corner
+<span class="fc" id="L289">        XDDFChartLegend legend = chart.getOrAddLegend();</span>
+<span class="fc" id="L290">        legend.setPosition(LegendPosition.TOP_RIGHT);</span>
+
+        // This will create a horizontal numerical axis for the semester progress
+<span class="fc" id="L293">        XDDFValueAxis bottomAxis = chart.createValueAxis(AxisPosition.BOTTOM);</span>
+
+        // This will create / set the horizontal axis title
+<span class="fc" id="L296">        bottomAxis.setTitle(&quot;Semester Elapsed&quot;);</span>
+
+        // This will create / set the minimum and maximum values for semester progress
+<span class="fc" id="L299">        bottomAxis.setMinimum(0.0);</span>
+<span class="fc" id="L300">        bottomAxis.setMaximum(1.0);</span>
+
+        // This will create a vertical numeral axis for enrollment
+<span class="fc" id="L303">        XDDFValueAxis leftAxis = chart.createValueAxis(AxisPosition.LEFT);</span>
+
+        // This will set the vertical axis title
+<span class="fc" id="L306">        leftAxis.setTitle(&quot;Enrollment&quot;);</span>
+
+        // This will determine the location where the vertical axis crosses the horizontal axes
+<span class="fc" id="L309">        leftAxis.setCrosses(AxisCrosses.AUTO_ZERO);</span>
+
+        // This will capture the historical semester elapsed values on the x-axis
+<span class="fc" id="L312">        XDDFNumericalDataSource&lt;Double&gt; historicalElapsedValues = XDDFDataSourcesFactory.fromNumericCellRange(</span>
+<span class="fc" id="L313">            sheet, new CellRangeAddress(1, fullHistoricalSemester.size(), 0, 0));</span>
+
+        // This will capture the historical enrolmment values on the y-axis
+<span class="fc" id="L316">        XDDFNumericalDataSource&lt;Double&gt; historicalEnrollmentValues = XDDFDataSourcesFactory.fromNumericCellRange(</span>
+<span class="fc" id="L317">            sheet, new CellRangeAddress(1, fullHistoricalSemester.size(), 1, 1));</span>
+
+        // This will capture the current semester elapsed values on the x-axis        
+<span class="fc" id="L320">        XDDFDataSource&lt;Double&gt; currentElapsedValues = XDDFDataSourcesFactory.fromNumericCellRange(</span>
+<span class="fc" id="L321">            sheet, new CellRangeAddress(1, fullPresentSemester.size(), 2, 2));</span>
+
+        // This will capture the current enrollment values on the y-axis
+<span class="fc" id="L324">        XDDFNumericalDataSource&lt;Double&gt; currentEnrollmentValues = XDDFDataSourcesFactory.fromNumericCellRange(</span>
+<span class="fc" id="L325">            sheet, new CellRangeAddress(1, fullPresentSemester.size(), 3, 3));</span>
+        
+        // This will capture the projected semester elapsed values on the x-axis
+<span class="fc" id="L328">        XDDFDataSource&lt;Double&gt; projectedElapsedValues = XDDFDataSourcesFactory.fromNumericCellRange(</span>
+            sheet, new CellRangeAddress(1, 1, 4, 4));
+
+        // This will capture the projected enrollment values on the y-axis
+<span class="fc" id="L332">        XDDFNumericalDataSource&lt;Double&gt; projectedEnrollmentValues = XDDFDataSourcesFactory.fromNumericCellRange(</span>
+            sheet, new CellRangeAddress(1, 1, 5, 5));
+
+        // Creates a scatter chart when using the horizontal and vertical axis
+<span class="fc" id="L336">        XDDFScatterChartData data = (XDDFScatterChartData) chart.createData(</span>
+            ChartTypes.SCATTER, bottomAxis, leftAxis);
+
+        // This will add the historical enrollment data to the scatter chart
+<span class="fc" id="L340">        XDDFScatterChartData.Series series1 = (XDDFScatterChartData.Series) data.addSeries(historicalElapsedValues, historicalEnrollmentValues);</span>
+
+        // This will create / set the name of the historical data in the chart legend
+<span class="fc" id="L343">        series1.setTitle(&quot;Historical&quot;, null);</span>
+
+        // This will add the current enrollment data to the scatter chart
+<span class="fc" id="L346">        XDDFScatterChartData.Series series2 = (XDDFScatterChartData.Series) data.addSeries(currentElapsedValues, currentEnrollmentValues);</span>
+
+        // This will create /set the name of the current data in the chart legend
+<span class="fc" id="L349">        series2.setTitle(&quot;Current&quot;, null);</span>
+
+        // This will add the projected enrollment data to the scatter chart
+<span class="fc" id="L352">        XDDFScatterChartData.Series series3 = (XDDFScatterChartData.Series) data.addSeries(projectedElapsedValues, projectedEnrollmentValues);</span>
+
+        // This will create /set the name of the projected data in the chart legend
+<span class="fc" id="L355">        series3.setTitle(&quot;Projected&quot;, null);</span>
+
+        /*
+          x-axis value for gray connecting line will be stored
+          First value will be the last current semester elapsed value
+          Second value (1.0) will represent the deadline
+        */
+<span class="fc" id="L362">        Double[] connectionX = {lastCurrentElapsed, 1.0};</span>
+
+        /*
+          y-axis value for gray connecting line will be stored
+          First value will be the last current enrollment
+          Second value is the projected enrollment
+        */
+<span class="fc" id="L369">        Double[] connectionY = { (double) lastCurrentEnrollment, (double) projectedEnrollment };</span>
+
+        // This will convert the x-axis array intop a numerical data source specifically for Apache POI
+<span class="fc" id="L372">        XDDFNumericalDataSource&lt;Double&gt; projectionPathElapsedValues = XDDFDataSourcesFactory.fromArray(connectionX);</span>
+
+        // This will convert the y-axis array intop a numerical data source specifically for Apache POI
+<span class="fc" id="L375">        XDDFNumericalDataSource&lt;Double&gt; projectionPathEnrollmentValues = XDDFDataSourcesFactory.fromArray(connectionY);</span>
+
+        // This will add two points as a fourth series on the scatter chart
+<span class="fc" id="L378">        XDDFScatterChartData.Series series4 = (XDDFScatterChartData.Series) data.addSeries(projectionPathElapsedValues, projectionPathEnrollmentValues);</span>
+        
+<span class="fc" id="L380">        series4.setTitle(&quot;Projection Path&quot;, null);</span>
+
+        // This will hide the point markers so that only the gray will be visible
+<span class="fc" id="L383">        series4.setMarkerStyle(MarkerStyle.NONE);</span>
+        
+        // We will be creating the gray line properties
+<span class="fc" id="L386">        XDDFLineProperties grayLine = new XDDFLineProperties();</span>
+<span class="fc" id="L387">        grayLine.setFillProperties( </span>
+<span class="fc" id="L388">        new XDDFSolidFillProperties(XDDFColor.from(PresetColor.GRAY)));</span>
+
+        // We will get the shape properties for the fourth series
+<span class="fc" id="L391">        XDDFShapeProperties properties = series4.getShapeProperties();</span>
+
+        // If they do not currently exist, this will create shape properties
+<span class="pc bpc" id="L394" title="1 of 2 branches missed.">        if (properties == null) {</span>
+<span class="fc" id="L395">                properties = new XDDFShapeProperties();</span>
+        }
+
+        // This will apply the gray line properties to the fourth series
+<span class="fc" id="L399">        properties.setLineProperties(grayLine);</span>
+<span class="fc" id="L400">        series4.setShapeProperties(properties);</span>
+
+        // This will create / set historical data points using circular markers
+<span class="fc" id="L403">        series1.setMarkerStyle(MarkerStyle.CIRCLE);</span>
+       // series1.setMarkerSize((short) 5);
+
+        // This will create / set current data points using circular markers
+<span class="fc" id="L407">        series2.setMarkerStyle(MarkerStyle.CIRCLE);</span>
+       // series2.setMarkerSize((short) 5);
+
+        // This will create / set projected enrollment point using circular markers (larger to stand out more)
+<span class="fc" id="L411">        series3.setMarkerStyle(MarkerStyle.CIRCLE);</span>
+      //  series3.setMarkerSize((short) 7);
+
+        // This will plot the chart when using the historical, current, and projected data
+<span class="fc" id="L415">        chart.plot(data);</span>
+<span class="fc" id="L416">    }</span>
+
+    /**
+     * Gets the past year.
+     * @return The past year
+     */
+	public int getPastYear() {
+<span class="fc" id="L423">		return pastYear;</span>
+	}
+
+    /**
+     * Gets the present year.
+     * @return The present year
+     */
+    public int getPresentYear() {
+<span class="fc" id="L431">        return presentYear;</span>
+    }
+
+    /**
+     * Gets the season.
+     * @return The season
+     */
+    public String getSeason() {
+<span class="fc" id="L439">        return season;</span>
+    }
+
+    /**
+     * Gets the workbook.
+     * @return The workbook
+     */
+    public Workbook getWorkbook() {
+<span class="fc" id="L447">        return workbook;</span>
+    }
+
+    /**
+     * Gets the full historical semester.
+     * @return The full historical semester
+     */
+    public Map&lt;String, List&lt;Course&gt;&gt; getFullHistoricalSemester() {
+<span class="fc" id="L455">        return fullHistoricalSemester;</span>
+    }
+
+    /**
+     * Gets the full present semester.
+     * @return The present semester
+     */
+    public Map&lt;String, List&lt;Course&gt;&gt; getFullPresentSemester() {
+<span class="fc" id="L463">        return fullPresentSemester;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

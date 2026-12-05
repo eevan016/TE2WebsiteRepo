@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Course.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">project</a> &gt; <a href="index.source.html" class="el_package">edu.odu.cs.cs350</a> &gt; <span class="el_source">Course.java</span></div><h1>Course.java</h1><pre class="source lang-java linenums">package edu.odu.cs.cs350;
+
+import java.util.ArrayList;
+
+/**
+ * This is a course the has a list of offerings in it.
+ */
+public class Course implements Comparable&lt;Course&gt; {
+    /**
+     * The offerings in the course.
+     */
+    private ArrayList&lt;Offering&gt; offerings;
+    /**
+     * The total number of students in the course.
+     */
+    private int totalEnrolledInCourse;
+    /**
+     * The overall cap of students allowed in the course.
+     */
+    private int overallCap;
+
+    /**
+     * The name of the course.
+     */
+    private String courseName;
+    /**
+     * The title of the course.
+     */
+    private String title;
+
+    /**
+     * Default constructor for the course.
+     * It sets everything to 0 or Not Assigned.
+     */
+<span class="fc" id="L35">    public Course() {</span>
+<span class="fc" id="L36">        offerings = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L37">        totalEnrolledInCourse = 0;</span>
+<span class="fc" id="L38">        overallCap = 0;</span>
+<span class="fc" id="L39">        courseName = &quot;Not Assigned&quot;;</span>
+<span class="fc" id="L40">        title = &quot;Not Assigned&quot;;</span>
+<span class="fc" id="L41">    }</span>
+
+    /**
+     * A constructor for Course.
+     * @param courseName the name of the course
+     */
+<span class="fc" id="L47">    public Course(String courseName) {</span>
+<span class="fc" id="L48">        offerings = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L49">        totalEnrolledInCourse = 0;</span>
+<span class="fc" id="L50">        overallCap = 0;</span>
+<span class="fc" id="L51">        this.courseName = courseName;</span>
+<span class="fc" id="L52">        title = &quot;Not Assigned&quot;;</span>
+<span class="fc" id="L53">    }</span>
+
+    /**
+     * A constructor for Course.
+     * @param courseName the name of the course
+     * @param title the title of the course
+     */
+<span class="fc" id="L60">    public Course(String courseName, String title) {</span>
+<span class="fc" id="L61">        offerings = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L62">        totalEnrolledInCourse = 0;</span>
+<span class="fc" id="L63">        overallCap = 0;</span>
+<span class="fc" id="L64">        this.courseName = courseName;</span>
+<span class="fc" id="L65">        this.title = title;</span>
+<span class="fc" id="L66">    }</span>
+
+    /**
+     * Adds an offering to the course and increases totalEnrolledInCourse and overallCap.
+     * @param offering the offering to add
+     */
+    public void addOffering(Offering offering) {
+<span class="fc" id="L73">        offerings.add(offering);</span>
+<span class="fc" id="L74">        totalEnrolledInCourse += offering.getOverallEnrolled();</span>
+<span class="fc" id="L75">        overallCap += offering.getOverallCap();</span>
+<span class="fc" id="L76">    }</span>
+
+    /**
+     * Adds a section to the course will create an offering if the section is linked to one that has not
+     * been adds yet.
+     * @param section The section to add
+     */
+    public void addSection(Section section) {
+//        boolean added = false;
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        for (Offering offering : offerings) {</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">            if (offering.getCrossListGroup().equals(section.getCrossListGroup())) {</span>
+<span class="fc" id="L87">                offering.addSection(section);</span>
+<span class="fc" id="L88">                totalEnrolledInCourse += section.getOverallEnrolled();</span>
+<span class="fc" id="L89">                overallCap += section.getOverallCap();</span>
+<span class="fc" id="L90">                return;</span>
+            }
+<span class="fc" id="L92">        }</span>
+
+<span class="fc" id="L94">        Offering tempOffering = new Offering(section.getOverallCap(),</span>
+<span class="fc" id="L95">                section.getCrossListGroup());</span>
+<span class="fc" id="L96">        tempOffering.addSection(section);</span>
+<span class="fc" id="L97">        addOffering(tempOffering);</span>
+
+
+<span class="fc" id="L100">    }</span>
+
+    /**
+     * Will set the offerings.
+     * @param newOfferings the offering to set it to
+     */
+    public void setOfferings(ArrayList&lt;Offering&gt; newOfferings) {
+<span class="fc" id="L107">        this.offerings = newOfferings;</span>
+
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        for (Offering offering : newOfferings) {</span>
+<span class="fc" id="L110">            totalEnrolledInCourse += offering.getOverallEnrolled();</span>
+<span class="fc" id="L111">        }</span>
+<span class="fc" id="L112">    }</span>
+
+    /**
+     * Will set the totalEnrolledInCourse.
+     * @param newTotalEnrolledInCourse the total to set it to
+     */
+    public void setTotalEnrolledInCourse(int newTotalEnrolledInCourse) {
+<span class="fc" id="L119">        this.totalEnrolledInCourse = newTotalEnrolledInCourse;</span>
+<span class="fc" id="L120">    }</span>
+
+    /**
+     * Will set the overallCap.
+     * @param newOverallCap the new cap to get it to
+     */
+    public void setOverallCap(int newOverallCap) {
+<span class="fc" id="L127">        this.overallCap = newOverallCap;</span>
+<span class="fc" id="L128">    }</span>
+
+    /**
+     * Sets the course name.
+     * @param newCourseName the new name to set it to
+     */
+    public void setCourseName(String newCourseName) {
+<span class="fc" id="L135">        this.courseName = newCourseName;</span>
+<span class="fc" id="L136">    }</span>
+
+    /**
+     * Sets the title.
+     * @param newTitle the new title to set it to
+     */
+    public void setTitle(String newTitle) {
+<span class="fc" id="L143">        this.title = newTitle;</span>
+<span class="fc" id="L144">    }</span>
+
+    /**
+     * Gets the offerings.
+     * @return the offerings
+     */
+    public ArrayList&lt;Offering&gt; getOfferings() {
+<span class="fc" id="L151">        return offerings;</span>
+    }
+
+    /**
+     * Gets the total enrolled in course.
+     * @return the total enrolling in the course
+     */
+    public int getTotalEnrolledInCourse() {
+<span class="fc" id="L159">        return totalEnrolledInCourse;</span>
+    }
+
+    /**
+     * Gets the course name.
+     * @return the course name
+     */
+    public String getCourseName() {
+<span class="fc" id="L167">        return courseName;</span>
+    }
+
+    /**
+     * Gets the overall cap.
+     * @return the overall cap
+     */
+    public int getOverallCap() {
+<span class="fc" id="L175">        return overallCap;</span>
+    }
+
+    /**
+     * Gets the title.
+     * @return the title
+     */
+    public String getTitle() {
+<span class="fc" id="L183">        return title;</span>
+    }
+
+    /**
+     * Compares 2 courses.
+     * @param o the object to be compared.
+     * @return the value 0 if the argument string is equal to this string;
+     *          a value less than 0 if this string is lexicographically
+     *          less than the string argument; and a value greater than 0 if
+     *          this string is lexicographically greater than the string argument.
+     */
+    @Override
+    public int compareTo(Course o) {
+<span class="fc" id="L196">        return courseName.compareTo(o.courseName);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

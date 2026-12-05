@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>EnrollmentPeriod.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">project</a> &gt; <a href="index.source.html" class="el_package">edu.odu.cs.cs350</a> &gt; <span class="el_source">EnrollmentPeriod.java</span></div><h1>EnrollmentPeriod.java</h1><pre class="source lang-java linenums">package edu.odu.cs.cs350;
+
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
+
+/**
+ * The enrollment period.
+ */
+public class EnrollmentPeriod {
+    /**
+     * The start of the preregistration period.
+     */
+    private final LocalDate preregisterStartDate;
+    /**
+     * The add deadline.
+     */
+    private final LocalDate addDeadline;
+
+    /**
+     * Creates an enrollment period.
+     * @param preregisterStartDate first day of the pre-registration period
+     * @param addDeadline last day to add courses
+     */
+<span class="fc" id="L24">    public EnrollmentPeriod(LocalDate preregisterStartDate, LocalDate addDeadline) {</span>
+<span class="fc" id="L25">        this.preregisterStartDate = preregisterStartDate;</span>
+<span class="fc" id="L26">        this.addDeadline = addDeadline;</span>
+<span class="fc" id="L27">    }</span>
+
+    /**
+     * Calculates how much of enrollment period has passed from given date.
+     * @param currentDate the date to calculate the elapsed percentage for
+     * @return whole percent, never below 0% or above 100%
+     */
+    public float decimalElapsed(LocalDate currentDate) {
+<span class="fc" id="L35">        long totalDays = ChronoUnit.DAYS.between(preregisterStartDate, addDeadline);</span>
+<span class="fc" id="L36">        long elapsedDays = ChronoUnit.DAYS.between(preregisterStartDate, currentDate);</span>
+<span class="fc" id="L37">        double percent = (elapsedDays * 100) / (double) totalDays;</span>
+
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (percent &lt; 0) {</span>
+<span class="fc" id="L40">            percent = 0;</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        } else if (percent &gt; 100) {</span>
+<span class="fc" id="L42">            percent = 100;</span>
+        }
+<span class="fc" id="L44">        return (float) (percent / 100.0);</span>
+    }
+
+    /**
+     * returns the percent elapsed from a date.
+     * @param currentDate the current date
+     * @return the percent elapsed from a current date
+     */
+    public int percentElapsed(LocalDate currentDate) {
+<span class="fc" id="L53">        return (int) Math.round(decimalElapsed(currentDate) * 100);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
