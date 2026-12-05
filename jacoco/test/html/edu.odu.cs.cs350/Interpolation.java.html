@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Interpolation.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">project</a> &gt; <a href="index.source.html" class="el_package">edu.odu.cs.cs350</a> &gt; <span class="el_source">Interpolation.java</span></div><h1>Interpolation.java</h1><pre class="source lang-java linenums">package edu.odu.cs.cs350;
+
+/**
+ * Handles the linear interpolation calculations to find h(d) using the linear formula
+ * h(d) = h(da) + ((d - da) * (h(db) - h(da) /(db - da))) .
+ *  
+ */
+
+public class Interpolation {
+	/**
+	 * Default constructor.
+	 */
+<span class="fc" id="L13">	public Interpolation() {}</span>
+	
+	/**
+	 * Performs the projection of the enrollment value.
+	 * @param currentDatePercent (d) representing the identified percentage
+	 * @param historicalDatePercentA (da) representing the lower percentage value closest to the target percentage 
+	 * @param historicalDatePercentB (db) representing the higher percentage value closest to the target percentage
+	 * @param historicalDateAEnrolled (h(da)) representing the enrollment number at the lower percentage da
+	 * @param historicalDateBEnrolled (h(db)) representing the enrollment number at the higher percentage db
+	 * @return projectedValue (h(d)) representing the enrollment value projected 
+	 */
+	public static int findInterpolation (double currentDatePercent, double historicalDatePercentA, int historicalDateAEnrolled,
+			double historicalDatePercentB, int historicalDateBEnrolled) {
+
+<span class="fc" id="L27">		int projectedValue = 0; </span>
+		
+<span class="fc bfc" id="L29" title="All 2 branches covered.">		if (historicalDatePercentA == historicalDatePercentB) {</span>
+<span class="fc" id="L30">			projectedValue = historicalDateAEnrolled;</span>
+		} else {
+<span class="fc" id="L32">			projectedValue = (int) (historicalDateAEnrolled + ((currentDatePercent - historicalDatePercentA) *</span>
+					((historicalDateBEnrolled - historicalDateAEnrolled) /
+							(historicalDatePercentB - historicalDatePercentA))));
+		}
+<span class="fc" id="L36">		return projectedValue;</span>
+		}
+
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
